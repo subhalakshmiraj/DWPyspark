@@ -1,0 +1,61 @@
+# Job 3: Azure SQL MI → Salesforce via Bulk API 2.0 (Spark Salesforce connector)
+# Comparable to Informatica Salesforce Connector bulk upsert/insert/update/delete.
+
+job:
+  app_name: mi_to_salesforce
+  source_connection: azure_sql_mi
+  salesforce_connection: salesforce
+
+  read:
+    # table: curated.customers
+    query: |
+      SELECT
+        customer_id,
+        customer_name,
+        email,
+        is_active,
+        modified_date
+      FROM curated.customers
+      WHERE is_active = 1
+
+  transforms:
+    - type: with_columns
+      columns:
+        - name: External_Id__c
+          expression: "cast(customer_id as string)"
+        - name: Name
+          expression: "customer_name"
+        - name: Email__c
+          expression: "email"
+        - name: Active__c
+          expression: "is_active"
+    - type: select
+      columns:
+        - name: External_Id__c
+        - name: Name
+        - name: Email__c
+        - name: Active__c
+
+  salesforce:
+    sobject: Account
+    operation: upsert              # insert | update | upsert | delete | hardDelete
+    external_id_field: External_Id__c
+
+    # Bulk API 2.0 writer
+    strategy: driver_chunked       # driver_chunked | distributed
+    concurrency: 1                 # used when strategy=distributed
+    max_records_per_job: 100000
+    max_bytes_per_job: 104857600   # 100 MB (under SF ~150 MB/job limit)
+    poll_interval_seconds: 5
+    poll_timeout_seconds: 3600
+    fail_on_errors: true
+    include_success_results: false
+    reject_path: ./output/salesforce_rejects   # failedResults CSV folder
+
+    # limit: 10                    # Dev smoke test
+    # Optional map instead of transforms rename:
+    # field_map:
+    #   customer_id: External_Id__c
+    #   customer_name: Name
+    #   email: Email__c
+    #   is_active: Active__c

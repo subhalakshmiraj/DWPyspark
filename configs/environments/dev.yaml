@@ -1,0 +1,62 @@
+# Shared environment settings for DEV.
+# Secrets use ${ENV_VAR} placeholders (resolved from .env / process env)
+# or @kv:secret-name when key_vault.enabled is true.
+
+key_vault:
+  enabled: false
+  url: ${AZURE_KEY_VAULT_URL:}
+
+spark:
+  master: local[*]   # set null / omit on Databricks or Synapse Spark pools
+  jars:
+    # Download Microsoft JDBC Driver and point here (or pass --jars at submit time)
+    - ${MSSQL_JDBC_JAR:jars/mssql-jdbc-12.6.1.jre11.jar}
+  conf:
+    spark.sql.shuffle.partitions: "8"
+    spark.sql.session.timeZone: UTC
+    spark.driver.extraJavaOptions: "-Duser.timezone=UTC"
+    spark.executor.extraJavaOptions: "-Duser.timezone=UTC"
+
+connections:
+  onprem_sql:
+    host: ${ONPREM_SQL_HOST}
+    port: ${ONPREM_SQL_PORT:1433}
+    database: ${ONPREM_SQL_DATABASE}
+    user: ${ONPREM_SQL_USER}
+    password: ${ONPREM_SQL_PASSWORD}
+    encrypt: "false"
+    trust_server_certificate: "true"
+    fetchsize: 10000
+
+  azure_sql_mi:
+    host: ${AZURE_SQL_MI_HOST}
+    port: ${AZURE_SQL_MI_PORT:3342}
+    database: ${AZURE_SQL_MI_DATABASE}
+    user: ${AZURE_SQL_MI_USER}
+    password: ${AZURE_SQL_MI_PASSWORD}
+    encrypt: "true"
+    trust_server_certificate: "false"
+    fetchsize: 10000
+    batchsize: 10000
+
+  # Defaults to same MI as azure_sql_mi when TARGET_* env vars are unset
+  # (see .env.example — copy AZURE_SQL_MI_* into AZURE_SQL_MI_TARGET_*).
+  azure_sql_mi_target:
+    host: ${AZURE_SQL_MI_TARGET_HOST}
+    port: ${AZURE_SQL_MI_TARGET_PORT:3342}
+    database: ${AZURE_SQL_MI_TARGET_DATABASE}
+    user: ${AZURE_SQL_MI_TARGET_USER}
+    password: ${AZURE_SQL_MI_TARGET_PASSWORD}
+    encrypt: "true"
+    trust_server_certificate: "false"
+    batchsize: 10000
+
+  salesforce:
+    username: ${SF_USERNAME}
+    password: ${SF_PASSWORD}
+    security_token: ${SF_SECURITY_TOKEN:}
+    domain: ${SF_DOMAIN:login}   # login | test | custom My Domain host
+    # Connected App OAuth (required for Bulk API 2.0 password flow)
+    client_id: ${SF_CLIENT_ID}
+    client_secret: ${SF_CLIENT_SECRET}
+    api_version: ${SF_API_VERSION:59.0}

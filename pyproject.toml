@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sqlmi-salesforce-etl"
+version = "1.0.0"
+description = "Configurable PySpark jobs: On-prem SQL → Azure SQL MI → Salesforce"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = [
+  "pyspark>=3.4.0,<4.0.0",
+  "PyYAML>=6.0.1",
+  "python-dotenv>=1.0.0",
+  "Jinja2>=3.1.0",
+  "requests>=2.31.0",
+  "azure-identity>=1.15.0",
+  "azure-keyvault-secrets>=4.8.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7.4.0", "ruff>=0.4.0"]
+
+[project.scripts]
+run-etl-job = "src.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["src*"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py39"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

@@ -1,0 +1,17 @@
+# Core
+pyspark>=3.4.0,<4.0.0
+PyYAML>=6.0.1
+python-dotenv>=1.0.0
+Jinja2>=3.1.0
+
+# Salesforce Bulk API 2.0 (Spark connector uses requests directly)
+requests>=2.31.0
+
+# Azure secrets (optional; used when key_vault.enabled=true)
+azure-identity>=1.15.0
+azure-keyvault-secrets>=4.8.0
+
+# JDBC drivers are NOT installed via pip.
+# Place Microsoft JDBC Driver for SQL Server on the Spark classpath, e.g.:
+#   --jars mssql-jdbc-12.6.1.jre11.jar
+# Download: https://learn.microsoft.com/sql/connect/jdbc/download-microsoft-jdbc-driver-for-sql-server

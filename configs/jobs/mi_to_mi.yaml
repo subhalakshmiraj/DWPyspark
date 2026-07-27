@@ -1,0 +1,70 @@
+# Job 2: Azure SQL MI → Azure SQL MI (curated / transformed layer)
+# Edit the transforms list to match your business rules — no code change needed.
+
+job:
+  app_name: mi_to_mi
+  source_connection: azure_sql_mi
+  target_connection: azure_sql_mi_target
+
+  read:
+    # table: staging.customers_onprem
+    query: |
+      SELECT
+        customer_id,
+        customer_name,
+        email,
+        status,
+        modified_date,
+        _ingested_at
+      FROM staging.customers_onprem
+      WHERE status IS NOT NULL
+
+  transforms:
+    - type: filter
+      expression: "status IN ('A', 'Active', 'ACTIVE')"
+
+    - type: with_columns
+      columns:
+        - name: email_normalized
+          expression: "lower(trim(email))"
+        - name: customer_name_clean
+          expression: "trim(customer_name)"
+        - name: is_active
+          expression: "CASE WHEN upper(status) IN ('A', 'ACTIVE') THEN true ELSE false END"
+
+    - type: cast
+      columns:
+        - name: customer_id
+          type: long
+        - name: modified_date
+          type: timestamp
+
+    - type: drop_duplicates
+      columns: [customer_id]
+
+    - type: select
+      columns:
+        - name: customer_id
+        - name: customer_name_clean
+          alias: customer_name
+        - name: email_normalized
+          alias: email
+        - name: is_active
+        - name: modified_date
+        - name: _ingested_at
+
+    - type: add_audit_columns
+      source_system: azure_sql_mi
+      job_name: mi_to_mi
+
+    # Advanced: arbitrary Spark SQL against a temp view
+    # - type: sql
+    #   view_name: src
+    #   query: |
+    #     SELECT * FROM src WHERE customer_id IS NOT NULL
+
+  write:
+    table: curated.customers
+    mode: overwrite
+    truncate: true        # truncate target then insert (keeps table DDL)
+    batchsize: 10000

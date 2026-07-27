@@ -1,0 +1,53 @@
+# Staging overlay — typically runs on a Spark pool (no local master).
+key_vault:
+  enabled: true
+  url: ${AZURE_KEY_VAULT_URL}
+
+spark:
+  master: null
+  jars:
+    - ${MSSQL_JDBC_JAR:/dbfs/FileStore/jars/mssql-jdbc-12.6.1.jre11.jar}
+  conf:
+    spark.sql.shuffle.partitions: "32"
+    spark.sql.session.timeZone: UTC
+
+connections:
+  onprem_sql:
+    host: ${ONPREM_SQL_HOST}
+    port: ${ONPREM_SQL_PORT:1433}
+    database: ${ONPREM_SQL_DATABASE}
+    user: ${ONPREM_SQL_USER}
+    password: "@kv:onprem-sql-password"
+    encrypt: "false"
+    trust_server_certificate: "true"
+    fetchsize: 20000
+
+  azure_sql_mi:
+    host: ${AZURE_SQL_MI_HOST}
+    port: ${AZURE_SQL_MI_PORT:3342}
+    database: ${AZURE_SQL_MI_DATABASE}
+    user: ${AZURE_SQL_MI_USER}
+    password: "@kv:azure-sql-mi-password"
+    encrypt: "true"
+    trust_server_certificate: "false"
+    fetchsize: 20000
+    batchsize: 10000
+
+  azure_sql_mi_target:
+    host: ${AZURE_SQL_MI_TARGET_HOST}
+    port: ${AZURE_SQL_MI_TARGET_PORT:3342}
+    database: ${AZURE_SQL_MI_TARGET_DATABASE}
+    user: ${AZURE_SQL_MI_TARGET_USER}
+    password: "@kv:azure-sql-mi-password"
+    encrypt: "true"
+    trust_server_certificate: "false"
+    batchsize: 10000
+
+  salesforce:
+    username: ${SF_USERNAME}
+    password: "@kv:sf-password"
+    security_token: "@kv:sf-security-token"
+    domain: ${SF_DOMAIN:test}
+    client_id: ${SF_CLIENT_ID}
+    client_secret: "@kv:sf-client-secret"
+    api_version: ${SF_API_VERSION:59.0}

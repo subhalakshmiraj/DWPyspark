@@ -1,0 +1,44 @@
+# Job 1: On-prem SQL Server → Azure SQL MI
+# Override table/query names per environment by editing this file or using a
+# jobs/onprem_to_mi.<env>.yaml pattern if you fork per-env job configs.
+
+job:
+  app_name: onprem_to_mi
+  source_connection: onprem_sql
+  target_connection: azure_sql_mi
+
+  read:
+    # Use either table OR query (not both)
+    # table: dbo.Customers
+    query: |
+      SELECT
+        CustomerId,
+        CustomerName,
+        Email,
+        Status,
+        ModifiedDate
+      FROM dbo.Customers
+      WHERE ModifiedDate >= DATEADD(day, -7, GETUTCDATE())
+    # Optional parallel JDBC read:
+    # partition_column: CustomerId
+    # lower_bound: 1
+    # upper_bound: 1000000
+    # num_partitions: 8
+
+  transforms:
+    - type: add_audit_columns
+      source_system: onprem_sql
+      job_name: onprem_to_mi
+    - type: rename
+      mapping:
+        CustomerId: customer_id
+        CustomerName: customer_name
+        Email: email
+        Status: status
+        ModifiedDate: modified_date
+
+  write:
+    table: staging.customers_onprem
+    mode: append          # append | overwrite
+    truncate: false
+    batchsize: 10000
